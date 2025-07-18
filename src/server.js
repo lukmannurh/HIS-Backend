@@ -1,37 +1,33 @@
 import dotenv from "dotenv";
 dotenv.config();
 
-import app from "./app.js";
 import db from "./models/index.js";
 import { createStarterAccounts } from "./utils/createStarterAccounts.js";
 import logger from "./middlewares/loggingMiddleware.js";
+import app from "./app.js";
 
 const PORT = process.env.PORT || 3000;
+const HOST = process.env.HOST || "localhost";
 
-db.sequelize
-  .sync()
-  .then(async () => {
-    logger.info("Database berhasil disinkronisasi!");
+async function startServer() {
+  try {
+    // 1. Periksa koneksi database
+    await db.sequelize.authenticate();
+    logger.info("Koneksi database berhasil.");
 
+    // 2. (Optional) Seed akun starter
     await createStarterAccounts();
 
-  //   app.listen(PORT, '0.0.0.0', () => {
-  //     logger.info(`Server berjalan di port ${PORT}`);
-  //   });
+    // 3. Jalankan server
+    app.listen(PORT, HOST, () => {
+      logger.info(`Server berjalan di http://${HOST}:${PORT}`);
+      logger.info(`Swagger docs: http://${HOST}:${PORT}/api-docs`);
+      logger.info(`Front-end origin diizinkan: ${process.env.FRONTEND_URL}`);
+    });
+  } catch (err) {
+    logger.error("Gagal memulai server:", err);
+    process.exit(1);
+  }
+}
 
-
-  // })
-
-  app.listen(PORT, () => {
-    logger.info(`Server berjalan di port ${PORT}`);
-    logger.info(`Swagger docs available at http://localhost:${PORT}/api-docs`);
-  });
-})
-  .catch((err) => {
-    logger.error("Error sinkronisasi database:", err);
-  });
-
-
-
-  //l
-  
+startServer();

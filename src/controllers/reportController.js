@@ -18,6 +18,7 @@ const { Report, ArchivedReport, User } = db;
  * CREATE report
  * – Hanya User
  * – Default reportStatus = 'diproses'
+ * – Meng-handle upload file (gambar/video) via req.file (field name “media”)
  */
 export async function createReport(req, res) {
   try {
@@ -29,23 +30,35 @@ export async function createReport(req, res) {
 
     const { title, content, link } = req.body;
     const userId = req.user.id;
-    const documentUrl = req.file
+    const mediaUrl = req.file
       ? `${req.protocol}://${req.get("host")}/uploads/${req.file.filename}`
       : null;
 
     const { validationStatus, validationDetails, relatedNews } =
-      await checkHoax(content, link, documentUrl);
+      await checkHoax(content, link, mediaUrl);
 
-    const newReport = await Report.create({
+    // buat record baru
+    const created = await Report.create({
       title,
       content,
       link,
       userId,
-      document: documentUrl,
+      document: mediaUrl, // simpan URL media di kolom `document`
       validationStatus,
       validationDetails,
       relatedNews,
-      // reportStatus, adminExplanation, autoArchive, archiveThreshold use defaults
+      // reportStatus, adminExplanation, autoArchive, archiveThreshold pakai default
+    });
+
+    // re-fetch untuk include data user lengkap
+    const newReport = await Report.findByPk(created.id, {
+      include: [
+        {
+          model: User,
+          as: "user",
+          attributes: ["id", "username", "fullName", "rt", "rw"],
+        },
+      ],
     });
 
     logger.info(`Report created by user ${userId}`);
@@ -99,8 +112,15 @@ export async function getAllReports(req, res) {
     const reports = await Report.findAll({
       where,
       order: [["createdAt", "DESC"]],
-      include: [{ model: User, as: "user", attributes: ["id", "username"] }],
+      include: [
+        {
+          model: User,
+          as: "user",
+          attributes: ["id", "username", "fullName", "rt", "rw"],
+        },
+      ],
     });
+
     return res.json(reports);
   } catch (error) {
     logger.error(`Error in getAllReports: ${error.message}`);
@@ -110,8 +130,6 @@ export async function getAllReports(req, res) {
 
 /**
  * GET report by ID
- * – Admin: semua
- * – User: hanya miliknya
  */
 export async function getReportById(req, res) {
   try {
@@ -121,7 +139,13 @@ export async function getReportById(req, res) {
     }
 
     const report = await Report.findByPk(req.params.reportId, {
-      include: [{ model: User, as: "user", attributes: ["id", "username"] }],
+      include: [
+        {
+          model: User,
+          as: "user",
+          attributes: ["id", "username", "fullName", "rt", "rw"],
+        },
+      ],
     });
     if (!report) {
       return res.status(404).json({ message: "Report tidak ditemukan" });
@@ -140,8 +164,6 @@ export async function getReportById(req, res) {
 /**
  * UPDATE report status & optional validationStatus
  * – Hanya Admin
- * – reportStatus wajib 'diproses'| 'selesai'
- * – Jika 'selesai', adminExplanation wajib
  */
 export async function updateReportStatus(req, res) {
   try {
@@ -174,7 +196,18 @@ export async function updateReportStatus(req, res) {
     }
     await report.save();
 
-    return res.json({ message: "Status updated", data: report });
+    // re-fetch termasuk user fields
+    const updated = await Report.findByPk(report.id, {
+      include: [
+        {
+          model: User,
+          as: "user",
+          attributes: ["id", "username", "fullName", "rt", "rw"],
+        },
+      ],
+    });
+
+    return res.json({ message: "Status updated", data: updated });
   } catch (error) {
     logger.error(`Error in updateReportStatus: ${error.message}`);
     return res.status(500).json({ message: "Internal server error" });
@@ -183,7 +216,6 @@ export async function updateReportStatus(req, res) {
 
 /**
  * DELETE report
- * – Hanya Admin
  */
 export async function deleteReport(req, res) {
   try {
@@ -206,7 +238,6 @@ export async function deleteReport(req, res) {
 
 /**
  * ARCHIVE report manually
- * – Hanya Admin
  */
 export async function archiveReport(req, res) {
   try {
@@ -243,8 +274,6 @@ export async function archiveReport(req, res) {
 
 /**
  * AUTO-ARCHIVE reports
- * – Hanya Admin
- * – threshold in { '1month','3month','6month','1year' }
  */
 export async function autoArchiveReports(req, res) {
   try {
@@ -275,7 +304,6 @@ export async function autoArchiveReports(req, res) {
     const toArchive = await Report.findAll({
       where: { reportStatus: "selesai", updatedAt: { [Op.lte]: cutoff } },
     });
-
     for (const rep of toArchive) {
       await ArchivedReport.create({
         id: rep.id,
