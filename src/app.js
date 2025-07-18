@@ -21,7 +21,7 @@ const app = express();
 app.use(helmet());
 
 // — CORS (hanya izinkan front-end Anda)
-const FRONTEND_URL = process.env.FRONTEND_URL || 'https://his-frontend-8u1n.vercel.app';
+const FRONTEND_URL = process.env.FRONTEND_URL || 'https://his-frontend-8u1n-jvgeglm18-lukmannurhs-projects.vercel.app/';
 // "http://localhost:3001";
 app.use(
   cors({
