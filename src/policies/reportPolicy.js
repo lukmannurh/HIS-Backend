@@ -1,12 +1,13 @@
 /**
  * Siapa saja yang boleh melihat daftar laporan
- * – Admin dan User (User nanti di-controller hanya dapat melihat miliknya)
+ * – Admin, Owner, dan User (User nanti di-controller hanya dapat melihat miliknya)
  */
-export const canViewAllReports = (role) => role === "admin" || role === "user";
+export const canViewAllReports = (role) =>
+  role === "admin" || role === "user" || role === "owner";
 
 /**
  * Cek apakah current user boleh melihat satu laporan tertentu.
- * – Admin dan User (User nanti di-controller hanya dapat melihat miliknya)
+ * – Admin, Owner, dan User (User nanti di-controller hanya dapat melihat miliknya)
  */
 export const canViewReport = canViewAllReports;
 

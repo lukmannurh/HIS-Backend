@@ -1,3 +1,5 @@
+// src/policies/userPolicy.js
+
 /**
  * canViewAllUsers:
  * - Owner: lihat hanya akun admin
@@ -10,20 +12,17 @@ export function canViewAllUsers(currentUserRole) {
 
 /**
  * canViewUser:
+ * - selalu boleh melihat profil sendiri
  * - Owner: hanya melihat detail akun admin
  * - Admin: hanya melihat detail akun user
- * - User: hanya melihat profil sendiri
  */
 export function canViewUser(currentUser, targetUser) {
-  if (currentUser.role === "owner") {
-    return targetUser.role === "admin";
-  }
-  if (currentUser.role === "admin") {
-    return targetUser.role === "user";
-  }
-  if (currentUser.role === "user") {
-    return currentUser.id === targetUser.id;
-  }
+  // 1) self‐view
+  if (currentUser.id === targetUser.id) return true;
+  // 2) owner → lihat admin
+  if (currentUser.role === "owner") return targetUser.role === "admin";
+  // 3) admin → lihat user
+  if (currentUser.role === "admin") return targetUser.role === "user";
   return false;
 }
 
@@ -34,30 +33,31 @@ export function canViewUser(currentUser, targetUser) {
  * - User: tidak boleh
  */
 export function canDeleteUser(currentUser, targetUser) {
-  if (currentUser.role === "owner") {
-    return targetUser.role === "admin";
-  }
-  if (currentUser.role === "admin") {
-    return targetUser.role === "user";
-  }
+  // self‐delete tidak diizinkan
+  if (currentUser.role === "owner") return targetUser.role === "admin";
+  if (currentUser.role === "admin") return targetUser.role === "user";
   return false;
 }
 
 /**
  * canUpdateUser:
- * - Owner: hanya update data akun admin
- * - Admin: hanya update data akun user
- * - User: hanya update profil sendiri
+ * - Owner, Admin, dan User selalu boleh mengedit profil diri sendiri
+ * - Selain itu:
+ *   • Owner hanya boleh update akun admin
+ *   • Admin hanya boleh update akun user
  */
 export function canUpdateUser(currentUser, targetUser) {
+  // 1) self‐update
+  if (currentUser.id === targetUser.id) {
+    return true;
+  }
+  // 2) owner → update admin
   if (currentUser.role === "owner") {
     return targetUser.role === "admin";
   }
+  // 3) admin → update user
   if (currentUser.role === "admin") {
     return targetUser.role === "user";
-  }
-  if (currentUser.role === "user") {
-    return currentUser.id === targetUser.id;
   }
   return false;
 }
@@ -66,6 +66,7 @@ export function canUpdateUser(currentUser, targetUser) {
  * canRegisterUser:
  * - Owner: hanya buat akun admin
  * - Admin: hanya buat akun user
+ * - User: tidak boleh
  */
 export function canRegisterUser(currentUser, newUserRole) {
   if (!currentUser) return false;

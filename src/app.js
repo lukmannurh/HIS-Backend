@@ -21,13 +21,14 @@ const app = express();
 app.use(helmet());
 
 // — CORS (hanya izinkan front-end Anda)
-const FRONTEND_URL = process.env.FRONTEND_URL || 'https://his-frontend-8u1n-jvgeglm18-lukmannurhs-projects.vercel.app/';
-// "http://localhost:3001";
+const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:3001";
 app.use(
   cors({
     origin: FRONTEND_URL,
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+    allowedHeaders: ["Content-Type", "Authorization", "Range"],
+    exposedHeaders: ["Content-Range", "Accept-Ranges"],
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
     credentials: true,
   })
 );
