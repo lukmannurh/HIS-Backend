@@ -1,6 +1,6 @@
 import express from "express";
 import { body, param } from "express-validator";
-import multer from "multer";
+import upload from "../middlewares/upload.js";
 
 import {
   createReport,
@@ -16,16 +16,6 @@ import { validationMiddleware } from "../middlewares/validationMiddleware.js";
 
 const router = express.Router();
 
-// — Multer setup: simpan file ke ./uploads dengan nama document-<timestamp>.<ext>
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, "./uploads/"),
-  filename: (req, file, cb) => {
-    const timestamp = Date.now();
-    const ext = file.originalname.split(".").pop();
-    cb(null, `document-${timestamp}.${ext}`);
-  },
-});
-const upload = multer({ storage });
 
 /**
  * POST /reports

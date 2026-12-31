@@ -17,7 +17,6 @@ if (!/^[a-fA-F0-9]{64}$/.test(ENCRYPTION_KEY)) {
 }
 
 // Log sebagian dari ENCRYPTION_KEY untuk verifikasi (hindari log seluruh kunci)
-logger.info(`ENCRYPTION_KEY dimuat: ${ENCRYPTION_KEY.substring(0, 10)}...`);
 
 export function encrypt(text) {
   try {
@@ -26,7 +25,6 @@ export function encrypt(text) {
     let encrypted = cipher.update(text, 'utf8', 'hex');
     encrypted += cipher.final('hex');
     const encryptedToken = iv.toString('hex') + ':' + encrypted;
-    logger.info(`Token berhasil dienkripsi: ${encryptedToken.substring(0, 30)}...`);
     return encryptedToken;
   } catch (error) {
     logger.error(`Error enkripsi: ${error.message}`);
@@ -45,7 +43,6 @@ export function decrypt(text) {
     let decipher = crypto.createDecipheriv('aes-256-cbc', Buffer.from(ENCRYPTION_KEY, 'hex'), iv);
     let decrypted = decipher.update(encryptedText, 'hex', 'utf8');
     decrypted += decipher.final('utf8');
-    logger.info(`Token berhasil didekripsi: ${decrypted.substring(0, 30)}...`);
     return decrypted;
   } catch (error) {
     logger.error(`Error dekripsi: ${error.message}`);
