@@ -1,5 +1,5 @@
 # Dockerfile (letakkan di /opt/his-deploy/Dockerfile)
-FROM node:18-alpine
+FROM node:26-alpine
 
 WORKDIR /usr/src/app
 
